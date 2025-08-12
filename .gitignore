@@ -1,0 +1,6 @@
+.pio
+.vscode
+.libdeps
+include/README
+lib/README
+test/README
