@@ -7,8 +7,8 @@
 
 
 
-#define MINUTE_IN_MS 60000                      // Milliseconds in 1 minute
-#define AVG_LOG_COUNT MINUTE_IN_MS / LOG_PERIOD // Sample count of average measurement buffer
+#define MINUTE_IN_MS 60000                        // Milliseconds in 1 minute
+#define AVG_LOG_COUNT (MINUTE_IN_MS / LOG_PERIOD) // Sample count of average measurement buffer
 
 // A multiplier to predict the actual CPM only using the counts of a shorter time (quick)
 const float quickToFullMinuteMultiplier = (float)MINUTE_IN_MS / (LOG_PERIOD * QUICK_LOG_COUNT);
@@ -24,11 +24,13 @@ bool changeMode = false; // Was the mode button pressed
 
 float accumulatedDose = 0; // Dose accumulated since startup
 
-Queue<uint16_t> cpmPerSecondsQuick(QUICK_LOG_COUNT); // Quick measurement buffer
-Queue<uint16_t> cpmPerSecondsAvg(AVG_LOG_COUNT);     // Full minute (avg) measurement buffer
+Queue<uint16_t, QUICK_LOG_COUNT> cpmPerSecondsQuick; // Quick measurement buffer
+Queue<uint16_t, AVG_LOG_COUNT> cpmPerSecondsAvg;     // Full minute (avg) measurement buffer
 
+const uint8_t pinGeiger = 2; // Geiger VIN pin
+const uint8_t pinButton = 3; // Mode button pin
 
-const int rs = 12, en = 11, d4 = 7, d5 = 6, d6 = 5, d7 = 4; // LCD pins
+const int rs = 12, en = 11, d4 = 4, d5 = 5, d6 = 6, d7 = 7; // LCD pins
 LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
 
 // Micro prefix character
@@ -85,11 +87,13 @@ void setup()
 
     Serial.begin(9600);
 
-    attachInterrupt(digitalPinToInterrupt(2), tube_impulse_irq, FALLING);
-    attachInterrupt(digitalPinToInterrupt(3), change_mode_irq, RISING);
+    attachInterrupt(digitalPinToInterrupt(pinGeiger), tube_impulse_irq, FALLING);
+    attachInterrupt(digitalPinToInterrupt(pinButton), change_mode_irq, RISING);
 
-    pinMode(9, OUTPUT);
-    tone(9, 1000, 500);
+    Serial.println("started");
+
+    //pinMode(pinBuzzer, OUTPUT);
+    //tone(pinBuzzer, 1000, 500);
 }
 
 
@@ -100,8 +104,9 @@ void loop()
 
     if (currentMillis - previousMillis > LOG_PERIOD)
     {
+        Serial.print("still running - ");
+        Serial.println(currentMillis);
         previousMillis = currentMillis;
-
         logAndUpdate();
     }
 }

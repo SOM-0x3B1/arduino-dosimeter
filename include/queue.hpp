@@ -2,11 +2,11 @@
 
 #include <Arduino.h>
 
-template <typename T>
+template <typename T, size_t C>
 class Queue
 {
 private:
-    T* data;
+    T data[C];
     uintptr_t* head;
 
     size_t cap;
@@ -14,15 +14,11 @@ private:
     bool full;
 
 public:
-    Queue(size_t capacity) {
+    Queue() {
         size = 0;
         full = false;
-        cap = capacity;
-        data = new T(capacity);
+        cap = C;
         head = data;
-    }
-    ~Queue() {
-        delete data;
     }
 
 
